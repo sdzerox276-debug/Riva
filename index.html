@@ -1,637 +1,336 @@
 
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="hi">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#09090b" />
-  <link rel="manifest" href="/Riva/manifest.json">
-  <title>Alina AI</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <style>
-    :root { color-scheme: dark; }
-    * { scrollbar-width: thin; scrollbar-color: #3f3f46 transparent; }
-    body { background: #09090b; }
-    .message-content pre { white-space:pre-wrap; overflow-wrap:anywhere; background:#18181b; border:1px solid #3f3f46; border-radius:12px; padding:14px; margin:12px 0; }
-    .message-content p { margin:0 0 .8rem; }
-    .message-content p:last-child { margin-bottom:0; }
-    .message-content ul { list-style:disc; padding-left:1.4rem; }
-    .message-content ol { list-style:decimal; padding-left:1.4rem; }
-    .message-content a { color:#a5b4fc; text-decoration:underline; }
-    button:focus-visible,textarea:focus-visible,input:focus-visible { outline:2px solid #818cf8; outline-offset:2px; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alina AI</title>
+<link rel="manifest" href="/Riva/manifest.json">
+<meta name="theme-color" content="#111827">
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#0f172a;color:white;
+ font-family:Arial,sans-serif;
+ display:flex;justify-content:center;
+ min-height:100vh
+}
+.app{
+ width:100%;max-width:600px;height:100vh;
+ display:flex;flex-direction:column;
+ padding:15px
+}
+header{text-align:center;padding:12px}
+header h2{margin:0;color:#a78bfa}
+header p{color:#94a3b8;font-size:13px}
+#chat{
+ flex:1;overflow-y:auto;padding:10px;
+ display:flex;flex-direction:column;gap:12px
+}
+.msg{
+ padding:12px 15px;border-radius:15px;
+ max-width:85%;line-height:1.5;
+ white-space:pre-wrap;overflow-wrap:anywhere
+}
+.user{align-self:flex-end;background:#6d28d9}
+.bot{align-self:flex-start;background:#263449}
+#status{text-align:center;color:#94a3b8;font-size:12px;padding:5px}
+.controls{display:flex;gap:8px;margin-bottom:10px}
+input,button{
+ border:0;border-radius:10px;padding:12px;
+ font-size:15px
+}
+#message{
+ flex:1;min-width:0;background:#263449;color:white
+}
+button{cursor:pointer;background:#7c3aed;color:white}
+button:active{opacity:.75}
+.buttons{display:flex;gap:8px;flex-wrap:wrap}
+.buttons button{flex:1;min-width:75px}
+.settings{
+ background:#1e293b;padding:12px;border-radius:12px;
+ margin-bottom:10px
+}
+.settings input{
+ width:100%;margin:5px 0 10px;
+ background:#334155;color:white
+}
+.settings label{font-size:13px;color:#cbd5e1}
+#settingsPanel{display:none}
+.small{font-size:12px;color:#94a3b8}
+</style>
 </head>
-<body class="h-screen overflow-hidden text-zinc-100 antialiased">
-<div class="flex h-full">
-  <aside id="sidebar" class="fixed inset-y-0 left-0 z-30 flex w-72 -translate-x-full flex-col border-r border-zinc-800 bg-zinc-950 transition-transform md:static md:translate-x-0">
-    <div class="flex items-center justify-between px-5 py-5">
-      <div class="flex items-center gap-3 font-semibold">
-        <span class="grid h-9 w-9 place-items-center rounded-xl bg-indigo-500">✦</span>
-        <span>Alina <span class="text-zinc-500 font-normal">AI</span></span>
-      </div>
-      <button id="closeSidebar" class="p-2 md:hidden">✕</button>
-    </div>
-    <div class="px-3">
-      <button id="newChatBtn" class="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-3 text-sm">＋ New chat</button>
-    </div>
-    <div class="px-5 pb-2 pt-7 text-xs uppercase text-zinc-500">Recent chats</div>
-    <nav id="historyList" class="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 pb-4"></nav>
-    <div class="border-t border-zinc-800 p-3">
-      <button id="settingsBtn" class="w-full rounded-xl px-3 py-3 text-left text-sm hover:bg-zinc-900">⚙ Settings & API key</button>
-      <div class="px-3 pb-1 text-xs text-zinc-600">Chats stored in this browser</div>
-    </div>
-  </aside>
 
-  <div id="sidebarScrim" class="fixed inset-0 z-20 hidden bg-black/60 md:hidden"></div>
+<body>
+<div class="app">
 
-  <main class="relative flex min-w-0 flex-1 flex-col">
-    <header class="flex h-16 shrink-0 items-center justify-between border-b border-zinc-800 px-4 sm:px-6">
-      <div class="flex items-center gap-3">
-        <button id="openSidebar" class="p-2 md:hidden">☰</button>
-        <div>
-          <div class="text-sm font-semibold">Alina Assistant</div>
-          <div id="modelLabel" class="text-xs text-zinc-500">OpenRouter</div>
-        </div>
-      </div>
-      <button id="headerSettings" class="rounded-lg border border-zinc-700 px-3 py-2 text-xs">Settings</button>
-    </header>
+<header>
+<h2>💜 Alina AI</h2>
+<p>Your Personal AI Assistant</p>
+</header>
 
-    <section id="chatArea" class="min-h-0 flex-1 overflow-y-auto">
-      <div id="welcome" class="mx-auto flex min-h-full max-w-3xl flex-col justify-center px-5 py-12">
-        <div class="mb-5 grid h-14 w-14 place-items-center rounded-2xl bg-indigo-500 text-2xl">✦</div>
-        <p class="mb-2 text-sm text-indigo-300">YOUR AI ASSISTANT</p>
-        <h1 class="text-3xl font-semibold">Hello! I am Alina.</h1>
-        <p class="mt-3 text-zinc-400">Ask me anything or use the microphone to talk.</p>
-        <div class="mt-8 grid gap-3 sm:grid-cols-2">
-          <button class="suggestion rounded-xl border border-zinc-800 bg-zinc-900 p-4 text-left">Explain something simply</button>
-          <button class="suggestion rounded-xl border border-zinc-800 bg-zinc-900 p-4 text-left">Help me write some code</button>
-          <button class="suggestion rounded-xl border border-zinc-800 bg-zinc-900 p-4 text-left">Improve my writing</button>
-          <button class="suggestion rounded-xl border border-zinc-800 bg-zinc-900 p-4 text-left">Brainstorm some ideas</button>
-        </div>
-      </div>
-      <div id="messages" class="mx-auto hidden max-w-3xl space-y-7 px-4 py-8 sm:px-6"></div>
-    </section>
+<div id="chat"></div>
+<div id="status">Alina ready hai 💜</div>
 
-    <footer class="shrink-0 px-4 pb-5 pt-3 sm:px-6">
-      <div class="mx-auto max-w-3xl">
-        <form id="chatForm" class="rounded-2xl border border-zinc-700 bg-zinc-900 shadow-xl">
-          <textarea id="promptInput" rows="1" placeholder="Message Alina..." class="max-h-48 min-h-[54px] w-full resize-none bg-transparent px-4 pb-2 pt-4 text-sm outline-none"></textarea>
-          <div class="flex flex-wrap items-center justify-between gap-2 px-3 pb-3">
-            <div class="flex flex-wrap gap-2">
-              <button id="micBtn" type="button" class="rounded-xl border border-zinc-700 px-3 py-2 text-sm">🎙 Mic</button>
-              <button id="stopVoiceBtn" type="button" class="rounded-xl border border-red-700 px-3 py-2 text-sm text-red-300">⏹ Stop</button>
-              <button id="voiceToggleBtn" type="button" class="rounded-xl border border-zinc-700 px-3 py-2 text-sm">🔊 Voice On</button>
-            </div>
-            <button id="sendBtn" type="submit" class="rounded-xl bg-indigo-500 px-4 py-2 text-sm font-medium">Send ↑</button>
-          </div>
-        </form>
-        <p class="mt-3 text-center text-[11px] text-zinc-600">AI can make mistakes. Verify important information.</p>
-      </div>
-    </footer>
-  </main>
+<div class="controls">
+<input id="message" placeholder="Alina ko message likho..." autocomplete="off">
+<button onclick="sendMessage()">Send</button>
 </div>
 
-<div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4">
-  <section class="w-full max-w-lg rounded-2xl border border-zinc-700 bg-zinc-900 p-5 shadow-2xl">
-    <div class="mb-5 flex items-center justify-between">
-      <div>
-        <h2 class="text-lg font-semibold">Settings</h2>
-        <p class="mt-1 text-sm text-zinc-400">Connect your OpenRouter account.</p>
-      </div>
-      <button id="closeSettings" class="p-2">✕</button>
-    </div>
-    <form id="settingsForm" class="space-y-4">
-      <div>
-        <label for="apiKey" class="mb-2 block text-sm">OpenRouter API key</label>
-        <input id="apiKey" type="password" autocomplete="off" placeholder="sk-or-v1-..." class="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-3 text-sm">
-      </div>
-      <div>
-        <label for="modelId" class="mb-2 block text-sm">Model ID</label>
-        <input id="modelId" type="text" placeholder="openai/gpt-4o-mini" class="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-3 text-sm">
-      </div>
-      <div>
-        <label for="systemPrompt" class="mb-2 block text-sm">System instructions</label>
-        <textarea id="systemPrompt" rows="3" placeholder="You are Alina, a helpful AI assistant..." class="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-3 text-sm"></textarea>
-      </div>
-      <div id="settingsError" class="hidden rounded-lg bg-red-950 p-2 text-sm text-red-300"></div>
-      <div class="flex flex-wrap justify-between gap-2">
-        <button id="clearSettings" type="button" class="text-sm text-red-300">Clear settings</button>
-        <div class="flex gap-2">
-          <button id="cancelSettings" type="button" class="rounded-xl border border-zinc-700 px-4 py-2 text-sm">Cancel</button>
-          <button type="submit" class="rounded-xl bg-indigo-500 px-4 py-2 text-sm">Save settings</button>
-        </div>
-      </div>
-    </form>
-  </section>
+<div class="buttons">
+<button id="micBtn" onclick="startMic()">🎤 Mic</button>
+<button id="voiceBtn" onclick="toggleVoice()">🔇 Voice Off</button>
+<button onclick="stopAll()">⏹ Stop</button>
+<button onclick="toggleSettings()">⚙️ Settings</button>
 </div>
 
-<div id="toast" class="pointer-events-none fixed bottom-24 left-1/2 z-[60] hidden -translate-x-1/2 rounded-xl border border-zinc-700 bg-zinc-800 px-4 py-2 text-sm shadow-xl"></div>
+<div id="settingsPanel" class="settings">
+<label>OpenRouter API Key</label>
+<input id="apiKey" type="password" placeholder="API key yahan paste karo">
+
+<label>Model ID</label>
+<input id="model" type="text" value="openai/gpt-4o-mini">
+
+<button onclick="saveSettings()">Save Settings</button>
+<p class="small">API key is browser ke local storage mein save hogi.</p>
+</div>
+
+</div>
 
 <script>
-(() => {
-  'use strict';
+const chat = document.getElementById("chat");
+const messageInput = document.getElementById("message");
+const statusText = document.getElementById("status");
+const voiceBtn = document.getElementById("voiceBtn");
+const micBtn = document.getElementById("micBtn");
 
-  const $ = id => document.getElementById(id);
-  const STORAGE = { chats:'alina_chats_v1', settings:'alina_settings_v1' };
-  const DEFAULT_MODEL = 'openai/gpt-4o-mini';
+let voiceEnabled = false;
+let recognition = null;
+let isListening = false;
+let isSending = false;
 
-  function load(key, fallback) {
-    try {
-      const value = localStorage.getItem(key);
-      return value ? JSON.parse(value) : fallback;
-    } catch { return fallback; }
-  }
+let apiKey = localStorage.getItem("alina_api_key") || "";
+let model = localStorage.getItem("alina_model") || "openai/gpt-4o-mini";
 
-  let chats = load(STORAGE.chats, []);
-  let settings = load(STORAGE.settings, {
-    apiKey:'', model:DEFAULT_MODEL, systemPrompt:''
+document.getElementById("apiKey").value = apiKey;
+document.getElementById("model").value = model;
+
+// Voice hamesha OFF se start hogi
+voiceEnabled = false;
+updateVoiceButton();
+
+let history = [];
+try {
+ history = JSON.parse(localStorage.getItem("alina_history") || "[]");
+} catch(e) {
+ history = [];
+}
+
+function saveHistory(){
+ localStorage.setItem("alina_history", JSON.stringify(history));
+}
+
+function addMessage(text, who, save=true){
+ const div = document.createElement("div");
+ div.className = "msg " + who;
+ div.textContent = text;
+ chat.appendChild(div);
+ chat.scrollTop = chat.scrollHeight;
+
+ if(save){
+  history.push({
+   role: who === "user" ? "user" : "assistant",
+   content: text
   });
-  let activeChatId = null;
-  let busy = false;
-  let voiceEnabled = true;
-  let recognition = null;
-  let listening = false;
-  let voiceCommandDetected = false;
-  let toastTimer;
+  saveHistory();
+ }
+}
 
-  function showToast(message) {
-    $('toast').textContent = message;
-    $('toast').classList.remove('hidden');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => $('toast').classList.add('hidden'), 2800);
-  }
+history.forEach(item => {
+ const div = document.createElement("div");
+ div.className = "msg " + (item.role === "user" ? "user" : "bot");
+ div.textContent = item.content;
+ chat.appendChild(div);
+});
+chat.scrollTop = chat.scrollHeight;
 
-  function persist() {
-    try {
-      localStorage.setItem(STORAGE.chats, JSON.stringify(chats));
-    } catch {
-      showToast('Could not save chat history.');
-    }
-  }
+function updateVoiceButton(){
+ if(voiceEnabled){
+  voiceBtn.textContent = "🔊 Voice On";
+  voiceBtn.style.background = "#16a34a";
+ }else{
+  voiceBtn.textContent = "🔇 Voice Off";
+  voiceBtn.style.background = "#7c3aed";
+ }
+}
 
-  function saveSettings() {
-    try {
-      localStorage.setItem(STORAGE.settings, JSON.stringify(settings));
-    } catch {
-      showToast('Could not save settings.');
-    }
-  }
+function toggleVoice(){
+ voiceEnabled = !voiceEnabled;
+ updateVoiceButton();
 
-  function uid() {
-    return Date.now().toString(36) + Math.random().toString(36).slice(2,8);
-  }
+ if(!voiceEnabled){
+  speechSynthesis.cancel();
+  statusText.textContent = "Voice band hai. Alina ab sirf text mein jawab degi.";
+ }else{
+  statusText.textContent = "Voice ON hai. Alina ab bolkar jawab degi.";
+ }
+}
 
-  function currentChat() {
-    return chats.find(chat => chat.id === activeChatId);
-  }
+function speakAlina(text){
+ // Voice OFF hone par kuch bhi nahi bolegi
+ if(!voiceEnabled) return;
 
-  function escapeHTML(value) {
-    return String(value).replace(/[&<>"']/g, c => ({
-      '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
-    }[c]));
-  }
+ if(!("speechSynthesis" in window)) return;
 
-  function renderMarkdown(text) {
-    let safe = escapeHTML(text);
-    const code = [];
-    safe = safe.replace(/```([\w+-]*)\n?([\s\S]*?)```/g, (_,lang,body) => {
-      const token = `@@CODE${code.length}@@`;
-      code.push(`<pre><code>${body.trim()}</code></pre>`);
-      return token;
-    });
-    safe = safe.replace(/`([^`]+)`/g, '<code class="rounded bg-zinc-800 px-1">$1</code>');
-    safe = safe.replace(/^### (.*)$/gm, '<h3>$1</h3>')
-      .replace(/^## (.*)$/gm, '<h2>$1</h2>')
-      .replace(/^# (.*)$/gm, '<h1>$1</h1>')
-      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-      .replace(/\*(.+?)\*/g, '<em>$1</em>')
-      .replace(/^&gt; (.*)$/gm, '<blockquote>$1</blockquote>');
-    safe = safe.split(/\n{2,}/).map(part => {
-      if (/^@@CODE\d+@@$/.test(part) || /^<(h[1-3]|blockquote)/.test(part)) return part;
-      return `<p>${part.replace(/\n/g,'<br>')}</p>`;
-    }).join('');
-    return safe.replace(/@@CODE(\d+)@@/g, (_,i) => code[Number(i)]);
-  }
+ speechSynthesis.cancel();
 
-  function speakAlina(text) {
-    if (!voiceEnabled || !('speechSynthesis' in window)) return;
-    speechSynthesis.cancel();
+ const utterance = new SpeechSynthesisUtterance(text);
+ utterance.lang = "hi-IN";
+ utterance.rate = 1;
+ utterance.pitch = 1;
 
-    const cleanText = String(text)
-      .replace(/```[\s\S]*?```/g, 'Code block.')
-      .replace(/[#*_`]/g, '')
-      .slice(0, 5000);
+ speechSynthesis.speak(utterance);
+}
 
-    const utterance = new SpeechSynthesisUtterance(cleanText);
-    utterance.lang = 'hi-IN';
-    utterance.rate = 1;
-    utterance.pitch = 1;
-    speechSynthesis.speak(utterance);
-  }
+function stopAll(){
+ if("speechSynthesis" in window){
+  speechSynthesis.cancel();
+ }
+ if(recognition && isListening){
+  recognition.stop();
+ }
+ statusText.textContent = "Alina ruk gayi.";
+}
 
-  function stopAlina() {
-    if ('speechSynthesis' in window) speechSynthesis.cancel();
-    showToast('Alina stopped.');
-  }
+function toggleSettings(){
+ const panel = document.getElementById("settingsPanel");
+ panel.style.display =
+  panel.style.display === "block" ? "none" : "block";
+}
 
-  function setupRecognition() {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-      showToast('Mic speech recognition is not supported. Try Chrome.');
-      return null;
-    }
+function saveSettings(){
+ apiKey = document.getElementById("apiKey").value.trim();
+ model = document.getElementById("model").value.trim();
 
-    const rec = new SpeechRecognition();
-    rec.lang = 'hi-IN';
-    rec.continuous = false;
-    rec.interimResults = true;
+ localStorage.setItem("alina_api_key", apiKey);
+ localStorage.setItem("alina_model", model);
 
-    rec.onstart = () => {
-      listening = true;
-      voiceCommandDetected = false;
-      $('micBtn').textContent = '🔴 Listening...';
-      showToast('Alina is listening. Speak now.');
-    };
+ statusText.textContent = "Settings save ho gayi 💜";
+}
 
-    rec.onresult = event => {
-      let transcript = '';
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        transcript += event.results[i][0].transcript;
-      }
+async function sendMessage(){
+ const text = messageInput.value.trim();
 
-      const command = transcript.toLowerCase().trim();
-      if (/(alina\s*)?(ruko|ruk jao|band karo|stop|chup ho jao)/i.test(command)) {
-        voiceCommandDetected = true;
-        stopAlina();
-        rec.stop();
-        showToast('Voice command detected.');
-        return;
-      }
+ if(!text || isSending) return;
 
-      $('promptInput').value = transcript;
-      autoResize();
-    };
+ if(!apiKey){
+  statusText.textContent = "Pehle Settings mein API key save karo.";
+  document.getElementById("settingsPanel").style.display = "block";
+  return;
+ }
 
-    rec.onerror = event => {
-      listening = false;
-      $('micBtn').textContent = '🎙 Mic';
-      if (event.error !== 'no-speech' && event.error !== 'aborted') {
-        showToast('Mic error: ' + event.error);
-      }
-    };
+ messageInput.value = "";
+ addMessage(text, "user");
 
-    rec.onend = () => {
-      listening = false;
-      $('micBtn').textContent = '🎙 Mic';
-      if (!voiceCommandDetected && $('promptInput').value.trim()) {
-        const text = $('promptInput').value.trim();
-        sendMessage(text);
-      }
-    };
+ history = history.slice(-40);
+ isSending = true;
+ statusText.textContent = "Alina soch rahi hai...";
 
-    return rec;
-  }
-
-  function autoResize() {
-    const input = $('promptInput');
-    input.style.height = 'auto';
-    input.style.height = Math.min(input.scrollHeight,192) + 'px';
-  }
-
-  function formatTime(timestamp) {
-    return new Date(timestamp).toLocaleTimeString([], {
-      hour:'2-digit', minute:'2-digit'
-    });
-  }
-
-  function createMessageElement(message) {
-    const wrap = document.createElement('article');
-    wrap.className = 'flex gap-3 sm:gap-4';
-
-    const avatar = document.createElement('div');
-    avatar.className = 'mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-xl text-xs ' +
-      (message.role === 'user' ? 'bg-zinc-700' : 'bg-indigo-500');
-    avatar.textContent = message.role === 'user' ? 'You' : '✦';
-
-    const body = document.createElement('div');
-    body.className = 'min-w-0 flex-1';
-
-    const top = document.createElement('div');
-    top.className = 'mb-2 flex items-center gap-2';
-
-    const name = document.createElement('span');
-    name.className = 'text-sm font-semibold';
-    name.textContent = message.role === 'user' ? 'You' : 'Alina';
-
-    const time = document.createElement('span');
-    time.className = 'text-xs text-zinc-600';
-    time.textContent = formatTime(message.createdAt || Date.now());
-
-    top.append(name,time);
-
-    const content = document.createElement('div');
-    content.className = 'message-content break-words text-sm leading-7 text-zinc-300';
-    content.innerHTML = message.role === 'assistant'
-      ? renderMarkdown(message.content)
-      : `<p>${escapeHTML(message.content).replace(/\n/g,'<br>')}</p>`;
-
-    body.append(top,content);
-    wrap.append(avatar,body);
-    return wrap;
-  }
-
-  function renderHistory() {
-    const nav = $('historyList');
-    nav.innerHTML = '';
-
-    if (!chats.length) {
-      nav.innerHTML = '<p class="px-3 py-4 text-xs text-zinc-600">Your conversations will appear here.</p>';
-      return;
-    }
-
-    [...chats].sort((a,b) => b.updatedAt-a.updatedAt).forEach(chat => {
-      const row = document.createElement('div');
-      row.className = 'group flex items-center gap-1 rounded-xl hover:bg-zinc-900';
-
-      const open = document.createElement('button');
-      open.className = 'min-w-0 flex-1 truncate px-3 py-3 text-left text-sm text-zinc-300';
-      open.textContent = chat.title || 'New conversation';
-      open.addEventListener('click', () => {
-        activeChatId = chat.id;
-        renderChat();
-        renderHistory();
-        closeSidebarMobile();
-      });
-
-      const del = document.createElement('button');
-      del.className = 'mr-2 rounded-lg px-2 py-1 text-zinc-500 hover:text-red-300';
-      del.textContent = '×';
-      del.addEventListener('click', () => {
-        if (!confirm('Delete this conversation?')) return;
-        chats = chats.filter(item => item.id !== chat.id);
-        if (activeChatId === chat.id) activeChatId = null;
-        persist();
-        renderHistory();
-        renderChat();
-      });
-
-      row.append(open,del);
-      nav.append(row);
-    });
-  }
-
-  function renderChat() {
-    const chat = currentChat();
-    const welcome = $('welcome');
-    const messages = $('messages');
-    messages.innerHTML = '';
-
-    if (!chat || !chat.messages.length) {
-      welcome.classList.remove('hidden');
-      messages.classList.add('hidden');
-      $('modelLabel').textContent = `OpenRouter · ${settings.model || DEFAULT_MODEL}`;
-      return;
-    }
-
-    welcome.classList.add('hidden');
-    messages.classList.remove('hidden');
-    $('modelLabel').textContent = `OpenRouter · ${settings.model || DEFAULT_MODEL}`;
-
-    chat.messages.forEach(message => messages.append(createMessageElement(message)));
-
-    requestAnimationFrame(() => {
-      $('chatArea').scrollTo({top:$('chatArea').scrollHeight,behavior:'smooth'});
-    });
-  }
-
-  function setBusy(value) {
-    busy = value;
-    $('sendBtn').disabled = value;
-    $('sendBtn').textContent = value ? 'Thinking...' : 'Send ↑';
-  }
-
-  async function sendMessage(text) {
-    const prompt = text.trim();
-    if (!prompt || busy) return;
-
-    if (!settings.apiKey) {
-      openSettings();
-      $('settingsError').textContent = 'Add your OpenRouter API key before sending a message.';
-      $('settingsError').classList.remove('hidden');
-      return;
-    }
-
-    if (!activeChatId) {
-      const chat = {
-        id:uid(),
-        title:prompt.slice(0,42) + (prompt.length > 42 ? '…' : ''),
-        messages:[],
-        updatedAt:Date.now()
-      };
-      chats.push(chat);
-      activeChatId = chat.id;
-    }
-
-    const chat = currentChat();
-    chat.messages.push({role:'user',content:prompt,createdAt:Date.now()});
-    chat.updatedAt = Date.now();
-    persist();
-    renderHistory();
-    renderChat();
-
-    $('promptInput').value = '';
-    autoResize();
-    setBusy(true);
-    renderChat();
-
-    const requestMessages = [];
-    if (settings.systemPrompt.trim()) {
-      requestMessages.push({role:'system',content:settings.systemPrompt.trim()});
-    }
-    chat.messages.forEach(message => {
-      requestMessages.push({role:message.role,content:message.content});
-    });
-
-    try {
-      const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-        method:'POST',
-        headers:{
-          'Authorization':`Bearer ${settings.apiKey}`,
-          'Content-Type':'application/json',
-          'HTTP-Referer':location.origin,
-          'X-Title':'Alina AI'
-        },
-        body:JSON.stringify({
-          model:settings.model || DEFAULT_MODEL,
-          messages:requestMessages,
-          stream:false
-        })
-      });
-
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(data?.error?.message || `Request failed (${response.status})`);
-      }
-
-      const answer = data?.choices?.[0]?.message?.content;
-      if (!answer) throw new Error('Empty response. Check your model ID.');
-
-      const finalAnswer = typeof answer === 'string' ? answer : JSON.stringify(answer);
-      chat.messages.push({
-        role:'assistant',
-        content:finalAnswer,
-        createdAt:Date.now()
-      });
-
-      speakAlina(finalAnswer);
-
-    } catch(error) {
-      chat.messages.push({
-        role:'assistant',
-        content:`I couldn't complete that request. ${error.message}`,
-        createdAt:Date.now()
-      });
-    } finally {
-      chat.updatedAt = Date.now();
-      persist();
-      setBusy(false);
-      renderChat();
-      renderHistory();
-    }
-  }
-
-  function openSettings() {
-    $('apiKey').value = settings.apiKey || '';
-    $('modelId').value = settings.model || DEFAULT_MODEL;
-    $('systemPrompt').value = settings.systemPrompt || '';
-    $('settingsError').classList.add('hidden');
-    $('settingsModal').classList.remove('hidden');
-    $('settingsModal').classList.add('flex');
-  }
-
-  function closeSettings() {
-    $('settingsModal').classList.add('hidden');
-    $('settingsModal').classList.remove('flex');
-  }
-
-  function newChat() {
-    activeChatId = null;
-    renderChat();
-    renderHistory();
-    $('promptInput').focus();
-    closeSidebarMobile();
-  }
-
-  function closeSidebarMobile() {
-    $('sidebar').classList.add('-translate-x-full');
-    $('sidebarScrim').classList.add('hidden');
-  }
-
-  $('newChatBtn').addEventListener('click',newChat);
-  $('settingsBtn').addEventListener('click',openSettings);
-  $('headerSettings').addEventListener('click',openSettings);
-  $('closeSettings').addEventListener('click',closeSettings);
-  $('cancelSettings').addEventListener('click',closeSettings);
-
-  $('settingsModal').addEventListener('click',event => {
-    if (event.target === $('settingsModal')) closeSettings();
+ try{
+  const response = await fetch("https://openrouter.ai/api/v1/chat/completions",{
+   method:"POST",
+   headers:{
+    "Authorization":"Bearer " + apiKey,
+    "Content-Type":"application/json"
+   },
+   body:JSON.stringify({
+    model:model,
+    messages:[
+     {
+      role:"system",
+      content:"Tum Alina ho, ek friendly personal AI assistant. User se Hindi ya Hinglish mein pyaar se aur aasaan bhasha mein baat karo."
+     },
+     ...history.slice(-20)
+    ]
+   })
   });
 
-  $('settingsForm').addEventListener('submit',event => {
-    event.preventDefault();
-    const key = $('apiKey').value.trim();
-    const model = $('modelId').value.trim();
+  const data = await response.json();
 
-    if (!model) {
-      $('settingsError').textContent = 'Please enter a model ID.';
-      $('settingsError').classList.remove('hidden');
-      return;
-    }
+  if(!response.ok){
+   throw new Error(data.error?.message || "API request failed");
+  }
 
-    settings = {
-      apiKey:key,
-      model,
-      systemPrompt:$('systemPrompt').value
-    };
+  const reply = data.choices?.[0]?.message?.content;
 
-    saveSettings();
-    closeSettings();
-    renderChat();
-    showToast('Settings saved.');
-  });
+  if(!reply) throw new Error("Alina ka response nahi mila.");
 
-  $('clearSettings').addEventListener('click',() => {
-    if (!confirm('Clear saved settings?')) return;
-    settings = {apiKey:'',model:DEFAULT_MODEL,systemPrompt:''};
-    saveSettings();
-    openSettings();
-    showToast('Settings cleared.');
-  });
+  addMessage(reply, "bot");
 
-  $('chatForm').addEventListener('submit',event => {
-    event.preventDefault();
-    sendMessage($('promptInput').value);
-  });
+  // Sirf Voice ON hone par hi bolegi
+  if(voiceEnabled){
+   speakAlina(reply);
+  }
 
-  $('promptInput').addEventListener('input',autoResize);
-  $('promptInput').addEventListener('keydown',event => {
-    if (event.key === 'Enter' && !event.shiftKey) {
-      event.preventDefault();
-      $('chatForm').requestSubmit();
-    }
-  });
+  statusText.textContent = "Alina ready hai 💜";
 
-  $('micBtn').addEventListener('click',() => {
-    if (listening && recognition) {
-      recognition.stop();
-      return;
-    }
+ }catch(error){
+  addMessage("Error: " + error.message, "bot", false);
+  statusText.textContent = "Kuch problem hui. Settings check karo.";
+ }finally{
+  isSending = false;
+ }
+}
 
-    recognition = setupRecognition();
-    if (!recognition) return;
+messageInput.addEventListener("keydown", function(e){
+ if(e.key === "Enter"){
+  sendMessage();
+ }
+});
 
-    try {
-      recognition.start();
-    } catch {
-      showToast('Mic could not start. Please try again.');
-    }
-  });
+function startMic(){
+ const SpeechRecognition =
+  window.SpeechRecognition || window.webkitSpeechRecognition;
 
-  $('stopVoiceBtn').addEventListener('click',stopAlina);
+ if(!SpeechRecognition){
+  statusText.textContent = "Mic support nahi hai. Chrome mein try karo.";
+  return;
+ }
 
-  $('voiceToggleBtn').addEventListener('click',() => {
-    voiceEnabled = !voiceEnabled;
-    $('voiceToggleBtn').textContent = voiceEnabled ? '🔊 Voice On' : '🔇 Voice Off';
-    if (!voiceEnabled) stopAlina();
-    showToast(voiceEnabled ? 'Voice enabled.' : 'Voice disabled.');
-  });
+ if(isListening){
+  recognition.stop();
+  return;
+ }
 
-  document.querySelectorAll('.suggestion').forEach(button => {
-    button.addEventListener('click',() => {
-      $('promptInput').value = button.textContent.trim() + ': ';
-      autoResize();
-      $('promptInput').focus();
-    });
-  });
+ recognition = new SpeechRecognition();
+ recognition.lang = "hi-IN";
+ recognition.continuous = false;
+ recognition.interimResults = false;
 
-  $('openSidebar').addEventListener('click',() => {
-    $('sidebar').classList.remove('-translate-x-full');
-    $('sidebarScrim').classList.remove('hidden');
-  });
+ recognition.onstart = function(){
+  isListening = true;
+  micBtn.textContent = "🎙️ Listening...";
+  statusText.textContent = "Bolo, Alina sun rahi hai...";
+ };
 
-  $('closeSidebar').addEventListener('click',closeSidebarMobile);
-  $('sidebarScrim').addEventListener('click',closeSidebarMobile);
+ recognition.onresult = function(event){
+  const spokenText = event.results[0][0].transcript;
+  messageInput.value = spokenText;
+  sendMessage();
+ };
 
-  document.addEventListener('keydown',event => {
-    if (event.key === 'Escape') {
-      closeSettings();
-      closeSidebarMobile();
-    }
-  });
+ recognition.onerror = function(event){
+  statusText.textContent = "Mic error: " + event.error;
+ };
 
-  renderHistory();
-  renderChat();
-})();
+ recognition.onend = function(){
+  isListening = false;
+  micBtn.textContent = "🎤 Mic";
+ };
+
+ recognition.start();
+}
 </script>
 </body>
 </html>
